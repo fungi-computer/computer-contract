@@ -1,5 +1,6 @@
 import { replayKey, defineIdFamily } from "@fungi.computer/cairn";
 import * as z from "zod";
+import { maximumListEntries } from "./limits.js";
 
 /**
  * The stable Workspace id of one attached execution backend: `container`,
@@ -20,8 +21,7 @@ const utf8 = new TextEncoder();
  * UTF-8.
  */
 export const maximumFileBytes = 128 * 1_024;
-/** Most entries one list, glob or grep reply returns in a single page. */
-export const maximumListEntries = 256;
+export { maximumListEntries };
 /** Longest glob or search pattern a request may send. */
 export const maximumPatternCharacters = 512;
 /** Longest command string a request may send. */

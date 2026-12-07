@@ -1,5 +1,14 @@
 # @fungi.computer/computer-contract
 
+## 0.6.26
+
+### Patch Changes
+
+- Changes since 0.6.25:
+
+  - fix(prints): show a failed view in the wall and keep every call within its
+    cap
+
 ## 0.6.25
 
 ### Patch Changes

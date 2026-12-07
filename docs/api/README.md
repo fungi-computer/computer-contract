@@ -1014,16 +1014,6 @@ Most bytes of file content one Computer read or write carries, counted as UTF-8.
 
 ---
 
-### maximumListEntries
-
-```ts
-const maximumListEntries: 256 = 256;
-```
-
-Most entries one list, glob or grep reply returns in a single page.
-
----
-
 ### maximumPatternCharacters
 
 ```ts
@@ -2692,6 +2682,16 @@ const serviceRemoveOutputSchema: ZodObject<
 ```
 
 A declaration was removed.
+
+---
+
+### maximumListEntries
+
+```ts
+const maximumListEntries: 256 = 256;
+```
+
+Most entries one list, glob or grep reply returns in a single page.
 
 ---
 
