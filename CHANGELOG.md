@@ -1,5 +1,13 @@
 # @fungi.computer/computer-contract
 
+## 0.6.31
+
+### Patch Changes
+
+- Changes since 0.6.30:
+
+  - fix(inkcap): state why Changes could not be read instead of a bare line
+
 ## 0.6.30
 
 ### Patch Changes

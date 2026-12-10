@@ -150,10 +150,15 @@ export function decodeGitChanges(
     return { kind: "not_repository" };
   const header = "fungi:repository\0";
   const cut = output.indexOf(patchRecord);
-  if (!output.startsWith(header) || cut < 0)
+  // A very large change set fills the output budget inside the status list,
+  // before the patch begins: the list is then cut at its last whole record.
+  const cutInStatus = cut < 0 && options.truncated;
+  if (!output.startsWith(header) || (cut < 0 && !cutInStatus))
     throw new Error("Git changes output is malformed");
-  const statusText = output.slice(header.length, cut + 1);
-  let patch = output.slice(cut + patchRecord.length);
+  const statusText = cutInStatus
+    ? output.slice(header.length, output.lastIndexOf("\0") + 1)
+    : output.slice(header.length, cut + 1);
+  let patch = cutInStatus ? "" : output.slice(cut + patchRecord.length);
   const records = statusText.split("\0");
   const prefix = (records.shift() ?? "").replace(/\/$/u, "");
   const rootPath =
@@ -161,6 +166,10 @@ export function decodeGitChanges(
   let branch: string | null = null;
   const files: GitChangedFile[] = [];
   let capped = options.truncated;
+  const unfinished = (): void => {
+    if (!cutInStatus) throw new Error("Git changes output is malformed");
+    capped = true;
+  };
   for (let index = 0; index < records.length; index += 1) {
     const record = records[index] ?? "";
     if (record === "") continue;
@@ -180,10 +189,15 @@ export function decodeGitChanges(
       };
     else if (tag === "2") {
       index += 1;
+      const renamedFrom = records[index] ?? "";
+      if (renamedFrom === "") {
+        unfinished();
+        break;
+      }
       file = {
         path: fields.slice(9).join(" "),
         status: "renamed",
-        renamedFrom: records[index] ?? "",
+        renamedFrom,
       };
     } else if (tag === "u")
       file = { path: fields.slice(10).join(" "), status: "conflicted" };

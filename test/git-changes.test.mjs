@@ -144,6 +144,33 @@ try {
   assert.equal(settings.kind, "changes");
   assert.deepEqual(settings.files, [{ path: "split.txt", status: "modified" }]);
   assert.ok(settings.patch.includes("+after"));
+  // A change set too large for the output budget is cut inside the status
+  // list, before the patch: it reads as a cut list, not as malformed output.
+  const crowd = join(root, "crowd");
+  mkdirSync(crowd);
+  execFileSync("git", ["init", "-q", "-b", "main"], { cwd: crowd });
+  for (let n = 0; n < 3_000; n += 1)
+    writeFileSync(
+      join(crowd, `a-long-untracked-file-name-${String(n)}.txt`),
+      "x",
+    );
+  const whole = run(crowd);
+  const budget = 64 * 1024;
+  assert.ok(whole.length > budget);
+  const cut = decodeGitChanges(whole.slice(0, budget), {
+    path: "/crowd",
+    truncated: true,
+  });
+  assert.equal(cut.kind, "changes");
+  assert.equal(cut.truncated, true);
+  assert.equal(cut.patch, "");
+  assert.ok(cut.files.length > 0);
+  assert.throws(() =>
+    decodeGitChanges(whole.slice(0, budget), {
+      path: "/crowd",
+      truncated: false,
+    }),
+  );
   console.log("git changes decoder ok");
 } finally {
   rmSync(root, { recursive: true, force: true });
