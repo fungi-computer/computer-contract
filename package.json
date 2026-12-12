@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/computer-contract",
-  "version": "0.6.35",
+  "version": "0.6.36",
   "author": "Levi <levi@technomancy.dev>",
   "description": "Wire contract for one Fungi Computer's operations: discovery, files, commands, processes and ports",
   "type": "module",
@@ -31,7 +31,7 @@
   },
   "dependencies": {
     "@fungi.computer/cairn": "0.1.1",
-    "@fungi.computer/knapsack": "0.4.56",
+    "@fungi.computer/knapsack": "0.4.57",
     "zod": "4.4.3"
   },
   "devDependencies": {
