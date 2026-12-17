@@ -1423,7 +1423,7 @@ export function computerServiceCapabilities(): z.output<
     capability(
       "declare_service",
       "runtime",
-      "Declare one program this Computer runs for you, such as a web server: it starts now if the Computer is awake, starts again on every wake, and restarts if it exits. Declaring a name again replaces it. Environment values are plain text, never secrets. Use start_process for one-off work.",
+      "Declare one program this Computer runs for you, such as a web server: it starts now if the Computer is awake, starts again on every wake, and restarts if it exits. Run it in the foreground: a command that ends in & does not work. After a stop or a change it has 10 seconds to finish before it is killed. Declaring a name again replaces it. Environment values are plain text, never secrets. Use start_process for one-off work.",
       computerServiceDeclarationSchema,
       computerServiceViewSchema,
     ),

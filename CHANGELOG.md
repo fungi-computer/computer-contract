@@ -1,5 +1,13 @@
 # @fungi.computer/computer-contract
 
+## 0.6.47
+
+### Patch Changes
+
+- Changes since 0.6.46:
+
+  - fix(computer): give a stopped service ten seconds and end its logger
+
 ## 0.6.46
 
 ### Patch Changes
