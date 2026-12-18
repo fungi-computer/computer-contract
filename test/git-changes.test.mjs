@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
+  symlinkSync,
   mkdtempSync,
   rmSync,
   utimesSync,
@@ -12,7 +13,11 @@ import {
 import process from "node:process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { decodeGitChanges, gitChangesCommand } from "../dist/index.js";
+import {
+  decodeGitChanges,
+  gitChangesCommand,
+  readGitChanges,
+} from "../dist/index.js";
 
 const root = mkdtempSync(join(tmpdir(), "git-changes-"));
 const git = (...args) =>
@@ -29,7 +34,61 @@ try {
       kind: "not_repository",
     },
   );
+  // A machine without Git: a plain folder is still just a folder, and a
+  // repository says why its changes cannot be read.
+  const tools = mkdtempSync(join(tmpdir(), "no-git-"));
+  const plain = join(root, "plain");
+  const unread = join(root, "unread");
+  mkdirSync(plain);
+  mkdirSync(join(unread, ".git"), { recursive: true });
+  mkdirSync(join(unread, "src"));
+  symlinkSync(
+    execFileSync("sh", ["-c", "command -v dirname"], {
+      encoding: "utf8",
+    }).trim(),
+    join(tools, "dirname"),
+  );
+  const withoutGit = (cwd) =>
+    decodeGitChanges(
+      execFileSync("/bin/sh", ["-c", gitChangesCommand], {
+        cwd,
+        encoding: "utf8",
+        env: { PATH: tools },
+      }),
+      { path: "/workspace", truncated: false },
+    );
+  assert.deepEqual(withoutGit(plain), { kind: "not_repository" });
+  assert.deepEqual(withoutGit(join(unread, "src")), { kind: "git_missing" });
+  for (const path of [tools, plain, unread])
+    rmSync(path, { recursive: true, force: true });
+
   git("init", "-q", "-b", "main");
+  // Nothing committed yet is an ordinary repository.
+  const fresh = (stdout) => ({
+    status: "completed",
+    exitCode: 0,
+    stdout,
+    stderr: "",
+    truncated: false,
+  });
+  assert.deepEqual(readGitChanges(fresh(run(root)), "/workspace"), {
+    kind: "changes",
+    root: "/workspace",
+    branch: "main",
+    files: [],
+    patch: "",
+    truncated: false,
+  });
+  writeFileSync(join(root, "first.txt"), "first\n");
+  const unborn = readGitChanges(fresh(run(root)), "/workspace");
+  assert.deepEqual(unborn.files, [{ path: "first.txt", status: "untracked" }]);
+  assert.ok(unborn.patch.includes("+first"));
+  rmSync(join(root, "first.txt"));
+  assert.equal(readGitChanges(null, "/workspace"), undefined);
+  assert.equal(
+    readGitChanges({ ...fresh(""), status: "failed", exitCode: 1 }, "/"),
+    undefined,
+  );
   git("config", "user.email", "a@b.c");
   git("config", "user.name", "t");
   mkdirSync(join(root, "src"));
@@ -50,6 +109,15 @@ try {
   });
   assert.equal(decoded.kind, "changes");
   assert.equal(decoded.root, "/work");
+  // A local Computer may share one folder of a larger repository. What lies
+  // above that folder is not on the Computer, so none of it is shown.
+  assert.deepEqual(
+    decodeGitChanges(run(join(root, "src")), {
+      path: "/workspace",
+      truncated: false,
+    }),
+    { kind: "not_repository" },
+  );
   assert.equal(decoded.branch, "main");
   assert.deepEqual(
     Object.fromEntries(decoded.files.map((file) => [file.path, file.status])),
@@ -172,6 +240,25 @@ try {
     }),
   );
   console.log("git changes decoder ok");
+  // A shared folder inside the machine owner's own repository: Git never
+  // looks above the folder, so the repository above it is never read.
+  const shared = join(root, "shared-folder");
+  mkdirSync(join(shared, "inner"), { recursive: true });
+  const inShared = (cwd) =>
+    execFileSync("sh", ["-c", gitChangesCommand], {
+      cwd,
+      encoding: "utf8",
+      env: { ...process.env, MOUNT_POINT: shared },
+    });
+  assert.ok(
+    inShared(join(shared, "inner")).startsWith("fungi:not-repository\0"),
+    "Git read the repository above the shared folder",
+  );
+  execFileSync("git", ["init", "-q", "-b", "main"], { cwd: shared });
+  assert.ok(
+    inShared(join(shared, "inner")).startsWith("fungi:repository\0"),
+    "a repository at the shared folder is still read",
+  );
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

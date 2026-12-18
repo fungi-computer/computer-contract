@@ -6,6 +6,8 @@
     "package/dist/git-changes.js",
     "package/dist/index.d.ts",
     "package/dist/index.js",
+    "package/dist/limits.d.ts",
+    "package/dist/limits.js",
     "package/docs/api/README.md",
     "package/package.json"
   ],

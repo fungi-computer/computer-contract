@@ -116,10 +116,10 @@ new ComputerFileMoveError(reason, detail): ComputerFileMoveError;
 
 ###### Parameters
 
-| Parameter | Type                                                  | Description                                                                                                                                                                                    |
-| --------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reason`  | [`ComputerFileMoveRefusal`](#computerfilemoverefusal) | `missing`: the source or the destination's parent does not exist. `exists`: something is already at the destination. `invalid`: a directory cannot move into itself, and the root cannot move. |
-| `detail`  | `string`                                              | -                                                                                                                                                                                              |
+| Parameter | Type                                                  | Description                                                                                                                                                                                                                                                                                                            |
+| --------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reason`  | [`ComputerFileMoveRefusal`](#computerfilemoverefusal) | `missing`: the source or the destination's parent does not exist. `exists`: something is already at the destination. `into_itself`: a directory cannot move into itself. `workspace_folder`: the Workspace folder, or a folder holding it, never moves. `invalid`: the file store refused the move for another reason. |
+| `detail`  | `string`                                              | -                                                                                                                                                                                                                                                                                                                      |
 
 ###### Returns
 
@@ -140,8 +140,9 @@ readonly reason: ComputerFileMoveRefusal;
 ```
 
 `missing`: the source or the destination's parent does not exist. `exists`:
-something is already at the destination. `invalid`: a directory cannot move into
-itself, and the root cannot move.
+something is already at the destination. `into_itself`: a directory cannot move
+into itself. `workspace_folder`: the Workspace folder, or a folder holding it,
+never moves. `invalid`: the file store refused the move for another reason.
 
 ---
 
@@ -163,10 +164,10 @@ new ComputerFileRemoveError(reason, detail): ComputerFileRemoveError;
 
 ###### Parameters
 
-| Parameter | Type                                                      | Description                                                                                                    |
-| --------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `reason`  | [`ComputerFileRemoveRefusal`](#computerfileremoverefusal) | `missing`: nothing exists at the path. `invalid`: the path is a directory, which this operation never deletes. |
-| `detail`  | `string`                                                  | -                                                                                                              |
+| Parameter | Type                                                      | Description                                                                                                                                                                                                                   |
+| --------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reason`  | [`ComputerFileRemoveRefusal`](#computerfileremoverefusal) | `missing`: nothing exists at the path. `read_only`: the path is or holds a read-only mount. `workspace_folder`: the Workspace folder, or a folder holding it. `invalid`: the path is a directory and `recursive` was not set. |
+| `detail`  | `string`                                                  | -                                                                                                                                                                                                                             |
 
 ###### Returns
 
@@ -186,8 +187,9 @@ Error.constructor;
 readonly reason: ComputerFileRemoveRefusal;
 ```
 
-`missing`: nothing exists at the path. `invalid`: the path is a directory, which
-this operation never deletes.
+`missing`: nothing exists at the path. `read_only`: the path is or holds a
+read-only mount. `workspace_folder`: the Workspace folder, or a folder holding
+it. `invalid`: the path is a directory and `recursive` was not set.
 
 ---
 
@@ -313,6 +315,106 @@ new ComputerFileConflict(): ComputerFileConflict;
 ```ts
 Error.constructor;
 ```
+
+---
+
+### ComputerFileExistsError
+
+A create-only write found something already at its path and wrote nothing.
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new ComputerFileExistsError(path): ComputerFileExistsError;
+```
+
+###### Parameters
+
+| Parameter | Type     | Description             |
+| --------- | -------- | ----------------------- |
+| `path`    | `string` | The path that is taken. |
+
+###### Returns
+
+[`ComputerFileExistsError`](#computerfileexistserror)
+
+###### Overrides
+
+```ts
+Error.constructor;
+```
+
+#### Properties
+
+##### path
+
+```ts
+readonly path: string;
+```
+
+The path that is taken.
+
+---
+
+### ComputerFileWriteError
+
+The file store refused a write and nothing changed.
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new ComputerFileWriteError(reason, options?): ComputerFileWriteError;
+```
+
+###### Parameters
+
+| Parameter  | Type                                                    | Description                                                                                                                                                                                                                                                                         |
+| ---------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reason`   | [`ComputerFileWriteRefusal`](#computerfilewriterefusal) | `read_only`: the path is in a folder that cannot be changed. `storage_full`: the Computer has no room left for the content. `unsynced`: a write that must not replace newer content could not see what an attached machine holds (it is offline, or its changes could not be read). |
+| `options?` | `ErrorOptions` & `object`                               | -                                                                                                                                                                                                                                                                                   |
+
+###### Returns
+
+[`ComputerFileWriteError`](#computerfilewriteerror)
+
+###### Overrides
+
+```ts
+Error.constructor;
+```
+
+#### Properties
+
+##### reason
+
+```ts
+readonly reason: ComputerFileWriteRefusal;
+```
+
+`read_only`: the path is in a folder that cannot be changed. `storage_full`: the
+Computer has no room left for the content. `unsynced`: a write that must not
+replace newer content could not see what an attached machine holds (it is
+offline, or its changes could not be read).
+
+##### machine
+
+```ts
+readonly machine: string | undefined;
+```
+
+With `unsynced`: the offline machine's label, when it has one.
 
 ---
 
@@ -568,6 +670,16 @@ The reply to a committed file write.
 
 ---
 
+### ComputerFileWriteBytesInput
+
+```ts
+type ComputerFileWriteBytesInput = z.output<typeof writeBytesInputSchema>;
+```
+
+A request to write one file's bytes.
+
+---
+
 ### ComputerFileGlobInput
 
 ```ts
@@ -591,7 +703,8 @@ A request to search file contents.
 ### ComputerFileMoveRefusal
 
 ```ts
-type ComputerFileMoveRefusal = "missing" | "exists" | "invalid";
+type ComputerFileMoveRefusal =
+  "missing" | "exists" | "into_itself" | "workspace_folder" | "invalid";
 ```
 
 Why a move was refused.
@@ -601,10 +714,11 @@ Why a move was refused.
 ### ComputerFileRemoveRefusal
 
 ```ts
-type ComputerFileRemoveRefusal = "missing" | "invalid";
+type ComputerFileRemoveRefusal =
+  "missing" | "read_only" | "workspace_folder" | "invalid";
 ```
 
-Why a file deletion was refused.
+Why a deletion was refused.
 
 ---
 
@@ -768,7 +882,7 @@ type ComputerExecutionHostPort = Readonly<{
     status:
       "unknown" | "failed" | "running" | "accepted" | "succeeded" | "expired";
     output: {
-      status: "completed" | "failed" | "cancelled";
+      status: "failed" | "completed" | "cancelled";
       exitCode: number;
       stdout: string;
       stderr: string;
@@ -844,6 +958,33 @@ type ComputerFileReplacementResult = z.output<typeof replaceOutputSchema>;
 ```
 
 The reply to a committed replacement.
+
+---
+
+### ComputerFileWriteRefusal
+
+```ts
+type ComputerFileWriteRefusal = "read_only" | "storage_full" | "unsynced";
+```
+
+Why the Computer's file store refused a write.
+
+---
+
+### ComputerFileWriteRefusalReply
+
+```ts
+type ComputerFileWriteRefusalReply = Readonly<{
+  status: 400;
+  body: Readonly<{
+    error: ComputerFileWriteRefusal;
+    reason: string;
+    machine?: string;
+  }>;
+}>;
+```
+
+How every Computer host answers a write its file store refused.
 
 ## Variables
 
@@ -936,6 +1077,12 @@ const gitChangesOutputSchema: ZodDiscriminatedUnion<
     >,
     ZodObject<
       {
+        kind: ZodLiteral<"git_missing">;
+      },
+      $strict
+    >,
+    ZodObject<
+      {
         kind: ZodLiteral<"changes">;
         root: ZodString;
         branch: ZodNullable<ZodString>;
@@ -988,6 +1135,10 @@ Git directory whose config this command writes: the repository's objects, index
 from it, the home config or the system config. Attributes then name drivers that
 do not exist, and Git applies only its built-in conversions. Submodules are not
 read, since Git would run inside each with that submodule's own config.
+
+Git looks for the repository no higher than the shared folder (`MOUNT_POINT`,
+`/workspace` when unset): an attached machine's folder can sit inside its
+owner's own repository, which is not this Computer's.
 
 ---
 
@@ -1478,9 +1629,10 @@ The reply to a committed file write.
 const writeBytesInputSchema: ZodObject<
   {
     path: ZodString;
+    exclusive: ZodOptional<ZodBoolean>;
   },
   $strict
-> = readInputSchema;
+>;
 ```
 
 Names the file for a binary write. The bytes travel as the request body.
@@ -1723,12 +1875,13 @@ The reply to a committed move.
 const removeInputSchema: ZodObject<
   {
     path: ZodString;
+    recursive: ZodDefault<ZodBoolean>;
   },
   $strict
 >;
 ```
 
-A request to delete one file.
+A request to delete one file, or one directory with everything in it.
 
 ---
 
@@ -2717,8 +2870,8 @@ Browser-safe patch contracts shared by native Files tools and Computer HTTP.
 ```ts
 const patchOutputSchema: z.ZodLazy<z.ZodUnion<readonly [z.ZodObject<{
   status: z.ZodEnum<{
-     completed: "completed";
      failed: "failed";
+     completed: "completed";
      cancelled: "cancelled";
   }>;
   exitCode: z.ZodNumber;
@@ -2727,8 +2880,8 @@ const patchOutputSchema: z.ZodLazy<z.ZodUnion<readonly [z.ZodObject<{
   truncated: z.ZodUnion<readonly [z.ZodLiteral<false>, z.ZodArray<z.ZodObject<..., ...>>]>;
 }, z.core.$strict>, z.ZodObject<{
   status: z.ZodEnum<{
-     completed: "completed";
      failed: "failed";
+     completed: "completed";
      cancelled: "cancelled";
   }>;
   exitCode: z.ZodNumber;
@@ -2758,6 +2911,9 @@ function decodeGitChanges(
 ):
   | {
       kind: "not_repository";
+    }
+  | {
+      kind: "git_missing";
     }
   | {
       kind: "changes";
@@ -2794,6 +2950,20 @@ the record after it.
 | Name   | Type               | Description                                  |
 | ------ | ------------------ | -------------------------------------------- |
 | `kind` | `"not_repository"` | The folder is not inside a Git working tree. |
+
+---
+
+##### Type Literal
+
+```ts
+{
+  kind: "git_missing";
+}
+```
+
+| Name   | Type            | Description                                                                 |
+| ------ | --------------- | --------------------------------------------------------------------------- |
+| `kind` | `"git_missing"` | The folder holds a Git repository, but this Computer has no Git to read it. |
 
 ---
 
@@ -3049,10 +3219,10 @@ Project one host operation result onto the model-facing tool result.
 
 | Parameter          | Type                                                                                                                                                                                                                                                                                                                                         | Description                                                                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `result`           | \{ `requestId`: `string`; `status`: `"unknown"` \| `"failed"` \| `"running"` \| `"accepted"` \| `"succeeded"` \| `"expired"`; `output`: \| \{ `status`: `"completed"` \| `"failed"` \| `"cancelled"`; `exitCode`: `number`; `stdout`: `string`; `stderr`: `string`; `truncated`: `false` \| `object`[]; \} \| `null`; `cause?`: `string`; \} | -                                                                                                                                         |
+| `result`           | \{ `requestId`: `string`; `status`: `"unknown"` \| `"failed"` \| `"running"` \| `"accepted"` \| `"succeeded"` \| `"expired"`; `output`: \| \{ `status`: `"failed"` \| `"completed"` \| `"cancelled"`; `exitCode`: `number`; `stdout`: `string`; `stderr`: `string`; `truncated`: `false` \| `object`[]; \} \| `null`; `cause?`: `string`; \} | -                                                                                                                                         |
 | `result.requestId` | `string`                                                                                                                                                                                                                                                                                                                                     | The host's id for this invocation.                                                                                                        |
 | `result.status`    | `"unknown"` \| `"failed"` \| `"running"` \| `"accepted"` \| `"succeeded"` \| `"expired"`                                                                                                                                                                                                                                                     | Where the invocation stands.                                                                                                              |
-| `result.output`    | \| \{ `status`: `"completed"` \| `"failed"` \| `"cancelled"`; `exitCode`: `number`; `stdout`: `string`; `stderr`: `string`; `truncated`: `false` \| `object`[]; \} \| `null`                                                                                                                                                                 | The command's output once known and still retained, otherwise null.                                                                       |
+| `result.output`    | \| \{ `status`: `"failed"` \| `"completed"` \| `"cancelled"`; `exitCode`: `number`; `stdout`: `string`; `stderr`: `string`; `truncated`: `false` \| `object`[]; \} \| `null`                                                                                                                                                                 | The command's output once known and still retained, otherwise null.                                                                       |
 | `result.cause?`    | `string`                                                                                                                                                                                                                                                                                                                                     | Why the outcome is unknown. The cause is stored with the record, so a replay of the same id returns it until the record's output expires. |
 
 #### Returns
@@ -3060,8 +3230,39 @@ Project one host operation result onto the model-facing tool result.
 | Name     | Type                                                                                                                                                                         | Default value                   | Description                                                                                                                               |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `status` | `"unknown"` \| `"failed"` \| `"running"` \| `"accepted"` \| `"succeeded"` \| `"expired"`                                                                                     | `computerOperationStatusSchema` | Where the invocation stands.                                                                                                              |
-| `output` | \| \{ `status`: `"completed"` \| `"failed"` \| `"cancelled"`; `exitCode`: `number`; `stdout`: `string`; `stderr`: `string`; `truncated`: `false` \| `object`[]; \} \| `null` | -                               | The command's output once known and still retained, otherwise null.                                                                       |
+| `output` | \| \{ `status`: `"failed"` \| `"completed"` \| `"cancelled"`; `exitCode`: `number`; `stdout`: `string`; `stderr`: `string`; `truncated`: `false` \| `object`[]; \} \| `null` | -                               | The command's output once known and still retained, otherwise null.                                                                       |
 | `cause?` | `string`                                                                                                                                                                     | -                               | Why the outcome is unknown. The cause is stored with the record, so a replay of the same id returns it until the record's output expires. |
+
+---
+
+### computerFileWriteRefusalReply()
+
+```ts
+function computerFileWriteRefusalReply(cause): Readonly<{
+  status: 400;
+  body: Readonly<{
+    error: ComputerFileWriteRefusal;
+    reason: string;
+    machine?: string;
+  }>;
+}> | null;
+```
+
+The HTTP status and body every Computer host answers a refused write with, or
+null when `cause` is not one. It reads the error's fields, not its class:
+Workers RPC keeps the name and fields but not the class.
+
+#### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `cause`   | `unknown` |
+
+#### Returns
+
+\| `Readonly`\<\{ `status`: `400`; `body`: `Readonly`\<\{ `error`:
+[`ComputerFileWriteRefusal`](#computerfilewriterefusal); `reason`: `string`;
+`machine?`: `string`; \}\>; \}\> \| `null`
 
 ---
 
@@ -3090,3 +3291,95 @@ serves them, so they are not part of
 [computerCapabilities](#computercapabilities).
 
 #### Returns
+
+---
+
+### readGitChanges()
+
+```ts
+function readGitChanges(
+  output,
+  path,
+):
+  | {
+      kind: "not_repository";
+    }
+  | {
+      kind: "git_missing";
+    }
+  | {
+      kind: "changes";
+      root: string;
+      branch: string | null;
+      files: object[];
+      patch: string;
+      truncated: boolean;
+    }
+  | undefined;
+```
+
+The changes one finished `gitChangesCommand` printed, or undefined when the
+command did not complete. Every host reads its reply through this.
+
+#### Parameters
+
+| Parameter | Type                                                                                                                                                                         |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `output`  | \| \{ `status`: `"failed"` \| `"completed"` \| `"cancelled"`; `exitCode`: `number`; `stdout`: `string`; `stderr`: `string`; `truncated`: `false` \| `object`[]; \} \| `null` |
+| `path`    | `string`                                                                                                                                                                     |
+
+#### Returns
+
+##### Type Literal
+
+```ts
+{
+  kind: "not_repository";
+}
+```
+
+| Name   | Type               | Description                                  |
+| ------ | ------------------ | -------------------------------------------- |
+| `kind` | `"not_repository"` | The folder is not inside a Git working tree. |
+
+---
+
+##### Type Literal
+
+```ts
+{
+  kind: "git_missing";
+}
+```
+
+| Name   | Type            | Description                                                                 |
+| ------ | --------------- | --------------------------------------------------------------------------- |
+| `kind` | `"git_missing"` | The folder holds a Git repository, but this Computer has no Git to read it. |
+
+---
+
+##### Type Literal
+
+```ts
+{
+  kind: "changes";
+  root: string;
+  branch: string | null;
+  files: object[];
+  patch: string;
+  truncated: boolean;
+}
+```
+
+| Name        | Type               | Description                                                                    |
+| ----------- | ------------------ | ------------------------------------------------------------------------------ |
+| `kind`      | `"changes"`        | The folder is inside a Git working tree.                                       |
+| `root`      | `string`           | The Computer path of the repository root.                                      |
+| `branch`    | `string` \| `null` | The checked-out branch, or null on a detached head.                            |
+| `files`     | `object`[]         | Changed files, at most `maximumGitChangeFiles`.                                |
+| `patch`     | `string`           | One unified diff against the last commit; untracked files appear as additions. |
+| `truncated` | `boolean`          | True when the file list or patch was cut to its bound.                         |
+
+---
+
+`undefined`

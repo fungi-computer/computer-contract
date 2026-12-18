@@ -47,6 +47,10 @@ export const gitChangesOutputSchema = z.discriminatedUnion("kind", [
     kind: z.literal("not_repository"),
   }),
   z.strictObject({
+    /** The folder holds a Git repository, but this Computer has no Git to read it. */
+    kind: z.literal("git_missing"),
+  }),
+  z.strictObject({
     /** The folder is inside a Git working tree. */
     kind: z.literal("changes"),
     /** The Computer path of the repository root. */
@@ -80,6 +84,10 @@ export type GitChangedFile = z.output<typeof gitChangedFileSchema>;
  * Attributes then name drivers that do not exist, and Git applies only its
  * built-in conversions. Submodules are not read, since Git would run inside
  * each with that submodule's own config.
+ *
+ * Git looks for the repository no higher than the shared folder
+ * (`MOUNT_POINT`, `/workspace` when unset): an attached machine's folder can
+ * sit inside its owner's own repository, which is not this Computer's.
  */
 export const gitChangesCommand = String.raw`exec 2>/dev/null
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR \
@@ -87,6 +95,20 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR \
   GIT_EXTERNAL_DIFF GIT_ATTR_SOURCE
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_OPTIONAL_LOCKS=0 \
   GIT_TERMINAL_PROMPT=0 GIT_NO_LAZY_FETCH=1
+shared=$MOUNT_POINT
+[ -n "$shared" ] || shared=/workspace
+GIT_CEILING_DIRECTORIES=$(dirname "$shared")
+export GIT_CEILING_DIRECTORIES
+if ! git --version >/dev/null; then
+  folder=$(pwd -P)
+  while [ ! -e "$folder/.git" ] && [ "$folder" != / ] && [ "$folder" != "$GIT_CEILING_DIRECTORIES" ]; do
+    folder=$(dirname "$folder")
+  done
+  if [ "$folder" != "$GIT_CEILING_DIRECTORIES" ] && [ -e "$folder/.git" ]; then
+    printf 'fungi:git-missing\0'
+  else printf 'fungi:not-repository\0'; fi
+  exit 0
+fi
 [ "$(git rev-parse --is-inside-work-tree)" = true ] || { printf 'fungi:not-repository\0'; exit 0; }
 printf 'fungi:repository\0'
 git rev-parse --show-prefix | tr -d '\n'; printf '\0'
@@ -148,6 +170,7 @@ export function decodeGitChanges(
 ): GitChangesOutput {
   if (output.startsWith("fungi:not-repository\0"))
     return { kind: "not_repository" };
+  if (output.startsWith("fungi:git-missing\0")) return { kind: "git_missing" };
   const header = "fungi:repository\0";
   const cut = output.indexOf(patchRecord);
   // A very large change set fills the output budget inside the status list,
@@ -161,8 +184,12 @@ export function decodeGitChanges(
   let patch = cutInStatus ? "" : output.slice(cut + patchRecord.length);
   const records = statusText.split("\0");
   const prefix = (records.shift() ?? "").replace(/\/$/u, "");
-  const rootPath =
-    prefix === "" ? options.path : options.path.slice(0, -prefix.length - 1);
+  const folder = options.path.replace(/\/+$/u, "");
+  // A repository that starts above the folder a local Computer shares is not on
+  // this Computer, so its files are not this caller's to see.
+  if (prefix !== "" && !folder.endsWith(`/${prefix}`))
+    return { kind: "not_repository" };
+  const rootPath = prefix === "" ? folder : folder.slice(0, -prefix.length - 1);
   let branch: string | null = null;
   const files: GitChangedFile[] = [];
   let capped = options.truncated;

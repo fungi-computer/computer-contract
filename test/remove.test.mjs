@@ -11,13 +11,18 @@ import {
 assert.equal(computerOperationSchema.parse("files.remove"), "files.remove");
 assert.deepEqual(removeInputSchema.parse({ path: "/a.png" }), {
   path: "/a.png",
+  recursive: false,
 });
+assert.equal(
+  removeInputSchema.parse({ path: "/a", recursive: true }).recursive,
+  true,
+);
 for (const bad of [
   { path: "a.png" },
   { path: "/a\0" },
   { path: "" },
   {},
-  { path: "/a", recursive: true },
+  { path: "/a", recursive: "true" },
 ])
   assert.equal(removeInputSchema.safeParse(bad).success, false);
 assert.deepEqual(removeOutputSchema.parse({ path: "/a.png" }), {

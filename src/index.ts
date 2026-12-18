@@ -1,3 +1,4 @@
+import { decodeGitChanges, type GitChangesOutput } from "./git-changes.js";
 import { replayKey, defineIdFamily } from "@fungi.computer/cairn";
 import * as z from "zod";
 import { maximumListEntries } from "./limits.js";
@@ -359,7 +360,14 @@ export type ComputerFileWriteInput = z.output<typeof writeInputSchema>;
 /** The reply to a committed file write. */
 export type ComputerFileWriteOutput = z.output<typeof writeOutputSchema>;
 /** Names the file for a binary write. The bytes travel as the request body. */
-export const writeBytesInputSchema = readInputSchema;
+export const writeBytesInputSchema = readInputSchema.extend({
+  /** Create the file only if nothing is at the path; else `ComputerFileExistsError`. */
+  exclusive: z.boolean().optional(),
+});
+/** A request to write one file's bytes. */
+export type ComputerFileWriteBytesInput = z.output<
+  typeof writeBytesInputSchema
+>;
 
 /**
  * A request to replace a file's contents only if they still equal what the
@@ -531,7 +539,8 @@ export const moveOutputSchema = z.strictObject({
 });
 
 /** Why a move was refused. */
-export type ComputerFileMoveRefusal = "missing" | "exists" | "invalid";
+export type ComputerFileMoveRefusal =
+  "missing" | "exists" | "into_itself" | "workspace_folder" | "invalid";
 
 /** A move was refused and nothing changed. */
 export class ComputerFileMoveError extends Error {
@@ -539,7 +548,9 @@ export class ComputerFileMoveError extends Error {
     /**
      * `missing`: the source or the destination's parent does not exist.
      * `exists`: something is already at the destination.
-     * `invalid`: a directory cannot move into itself, and the root cannot move.
+     * `into_itself`: a directory cannot move into itself.
+     * `workspace_folder`: the Workspace folder, or a folder holding it, never moves.
+     * `invalid`: the file store refused the move for another reason.
      */
     readonly reason: ComputerFileMoveRefusal,
     detail: string,
@@ -549,26 +560,34 @@ export class ComputerFileMoveError extends Error {
   }
 }
 
-/** A request to delete one file. */
+/** A request to delete one file, or one directory with everything in it. */
 export const removeInputSchema = z.strictObject({
-  /** The file to delete. A directory is never deleted. */
+  /** What to delete. The root is never deleted. */
   path: pathSchema,
+  /**
+   * Delete a directory and everything in it. Without it a directory is
+   * refused. A symlink is deleted itself; what it points at is kept.
+   */
+  recursive: z.boolean().default(false),
 });
 /** The reply to a committed deletion. */
 export const removeOutputSchema = z.strictObject({
-  /** The file that was deleted. */
+  /** The file or directory that was deleted. */
   path: pathSchema,
 });
 
-/** Why a file deletion was refused. */
-export type ComputerFileRemoveRefusal = "missing" | "invalid";
+/** Why a deletion was refused. */
+export type ComputerFileRemoveRefusal =
+  "missing" | "read_only" | "workspace_folder" | "invalid";
 
 /** A deletion was refused and nothing changed. */
 export class ComputerFileRemoveError extends Error {
   constructor(
     /**
      * `missing`: nothing exists at the path.
-     * `invalid`: the path is a directory, which this operation never deletes.
+     * `read_only`: the path is or holds a read-only mount.
+     * `workspace_folder`: the Workspace folder, or a folder holding it.
+     * `invalid`: the path is a directory and `recursive` was not set.
      */
     readonly reason: ComputerFileRemoveRefusal,
     detail: string,
@@ -1151,6 +1170,93 @@ export class ComputerFileConflict extends Error {
   }
 }
 
+/** A create-only write found something already at its path and wrote nothing. */
+export class ComputerFileExistsError extends Error {
+  constructor(
+    /** The path that is taken. */
+    readonly path: string,
+  ) {
+    super(`Files write refused: already exists: ${path}`);
+    this.name = "ComputerFileExistsError";
+  }
+}
+
+/** Why the Computer's file store refused a write. */
+export type ComputerFileWriteRefusal =
+  "read_only" | "storage_full" | "unsynced";
+
+const writeRefusalText = {
+  read_only: "that folder is read-only",
+  storage_full: "the Computer's storage is full",
+  unsynced:
+    "a machine attached to this Computer is offline, so saving could overwrite its newer changes",
+} satisfies Record<ComputerFileWriteRefusal, string>;
+
+/** The file store refused a write and nothing changed. */
+export class ComputerFileWriteError extends Error {
+  constructor(
+    /**
+     * `read_only`: the path is in a folder that cannot be changed.
+     * `storage_full`: the Computer has no room left for the content.
+     * `unsynced`: a write that must not replace newer content could not
+     * see what an attached machine holds (it is offline, or its changes
+     * could not be read).
+     */
+    readonly reason: ComputerFileWriteRefusal,
+    options?: ErrorOptions & {
+      /** With `unsynced`: the offline machine's label, when it has one. */
+      machine?: string;
+    },
+  ) {
+    super(writeRefusalText[reason], options);
+    this.name = "ComputerFileWriteError";
+    this.machine = options?.machine;
+  }
+
+  /** With `unsynced`: the offline machine's label, when it has one. */
+  readonly machine: string | undefined;
+}
+
+const computerFileWriteErrorSchema = z.lazy(() =>
+  z.object({
+    name: z.literal("ComputerFileWriteError"),
+    reason: z.enum(["read_only", "storage_full", "unsynced"]),
+    machine: z.string().min(1).max(256).optional(),
+  }),
+);
+
+/** How every Computer host answers a write its file store refused. */
+export type ComputerFileWriteRefusalReply = Readonly<{
+  /** The HTTP status. */
+  status: 400;
+  /** The JSON body. */
+  body: Readonly<{
+    /** The closed reason, for a program. */
+    error: ComputerFileWriteRefusal;
+    /** The same reason in plain words, for an Agent. */
+    reason: string;
+    /** With `unsynced`: the offline machine's label, when it has one. */
+    machine?: string;
+  }>;
+}>;
+
+/**
+ * The HTTP status and body every Computer host answers a refused write with,
+ * or null when `cause` is not one. It reads the error's fields, not its class:
+ * Workers RPC keeps the name and fields but not the class.
+ */
+export function computerFileWriteRefusalReply(
+  cause: unknown,
+): ComputerFileWriteRefusalReply | null {
+  const refused = computerFileWriteErrorSchema.safeParse(cause);
+  if (!refused.success) return null;
+  const { reason, machine } = refused.data;
+  const body = { error: reason, reason: writeRefusalText[reason] };
+  return machine === undefined
+    ? { status: 400, body }
+    : { status: 400, body: { ...body, machine } };
+}
+
 /** A byte window starts beyond the current file extent. */
 export class ComputerFileRangeError extends Error {
   constructor(
@@ -1474,3 +1580,21 @@ export function computerServiceCapabilities(): z.output<
 }
 
 export * from "./git-changes.js";
+
+/**
+ * The changes one finished `gitChangesCommand` printed, or undefined when the
+ * command did not complete. Every host reads its reply through this.
+ */
+export function readGitChanges(
+  output: ComputerExecOutput | null,
+  path: string,
+): GitChangesOutput | undefined {
+  if (output?.status !== "completed") return undefined;
+  const truncated = output.truncated !== false;
+  return decodeGitChanges(
+    truncated
+      ? output.stdout.replace(execTruncationMarkerPattern, "")
+      : output.stdout,
+    { path, truncated },
+  );
+}

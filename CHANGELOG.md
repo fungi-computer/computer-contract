@@ -1,5 +1,27 @@
 # @fungi.computer/computer-contract
 
+## 0.6.49
+
+### Patch Changes
+
+- Changes since 0.6.48:
+
+  - fix(computer-contract): sync the published command status reference
+  - fix(knapsack): sync published file edit and Computer Contract references
+  - fix(packages): list the packed files that drifted from the stranger
+    inventories
+  - fix(computer): preserve running guests and process history across upgrades
+  - fix(computer-contract): stop git at the shared folder's parent
+  - fix(computer): delete, sync and save without losing linked or newer files
+  - fix(computer): name why a save was refused
+  - fix(computer): retry cold launches and preserve restart identity
+  - fix(oyster): serve the git changes read to Apps
+  - fix(computer): delete folders whole and create files without replacing
+  - fix(oyster): serve git changes through shared computer owner
+
+- Updated dependencies
+  - @fungi.computer/knapsack@0.4.69
+
 ## 0.6.48
 
 ### Patch Changes
