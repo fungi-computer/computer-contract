@@ -1,5 +1,18 @@
 # @fungi.computer/computer-contract
 
+## 0.6.58
+
+### Patch Changes
+
+- Changes since 0.6.57:
+
+  - fix(tooling): pack each package once for every stranger proof
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/cairn@0.1.2
+  - @fungi.computer/knapsack@0.4.78
+
 ## 0.6.57
 
 ### Patch Changes
