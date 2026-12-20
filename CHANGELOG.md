@@ -1,5 +1,14 @@
 # @fungi.computer/computer-contract
 
+## 0.6.61
+
+### Patch Changes
+
+- Republish current source after an earlier publication advanced npm beyond the
+  source version.
+- Updated dependencies
+  - @fungi.computer/knapsack@0.4.81
+
 ## 0.6.59
 
 ### Patch Changes
