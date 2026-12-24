@@ -1,5 +1,12 @@
 # @fungi.computer/computer-contract
 
+## 0.6.71
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/knapsack@0.6.6
+
 ## 0.6.70
 
 ### Patch Changes
