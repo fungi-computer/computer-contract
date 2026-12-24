@@ -1,5 +1,20 @@
 # @fungi.computer/computer-contract
 
+## 0.7.0
+
+### Minor Changes
+
+- Changes since 0.6.71:
+
+  - feat(hub): let credit decide how many Computers run
+  - fix(sites): publish a build folder .gitignore hides and name a refused file
+  - fix(computer): save edited text files up to 4 MB
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/knapsack@0.6.7
+
 ## 0.6.71
 
 ### Patch Changes

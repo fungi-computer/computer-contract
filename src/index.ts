@@ -1,7 +1,7 @@
 import { decodeGitChanges, type GitChangesOutput } from "./git-changes.js";
 import { replayKey, defineIdFamily } from "@fungi.computer/cairn";
 import * as z from "zod";
-import { maximumListEntries } from "./limits.js";
+import { maximumEditableTextBytes, maximumListEntries } from "./limits.js";
 
 /**
  * The stable Workspace id of one attached execution backend: `container`,
@@ -22,7 +22,7 @@ const utf8 = new TextEncoder();
  * UTF-8.
  */
 export const maximumFileBytes = 128 * 1_024;
-export { maximumListEntries };
+export { maximumEditableTextBytes, maximumListEntries };
 /** Longest glob or search pattern a request may send. */
 export const maximumPatternCharacters = 512;
 /** Longest command string a request may send. */
@@ -59,6 +59,13 @@ export type ComputerExecutionBudget = Readonly<{
  */
 export const genericComputerExecutionBudget: ComputerExecutionBudget =
   Object.freeze({ maximumTimeMs: maximumExecutionTimeMs });
+/**
+ * The budget for a command an App waits for. The App's whole call must answer
+ * before the proxy in front of the host gives up on a silent request after 125
+ * seconds, so longer work starts as a process instead.
+ */
+export const appComputerExecutionBudget: ComputerExecutionBudget =
+  Object.freeze({ maximumTimeMs: 90_000 });
 
 /**
  * Accepts any JSON value. Capability descriptions and other transport data are
@@ -294,6 +301,11 @@ export const listInputSchema = z.strictObject({
   limit: listLimitSchema,
   /** Entries to skip before this page. */
   offset: listOffsetSchema,
+  /**
+   * Also return entries `.gitignore` hides, such as build output. `.git`
+   * itself is never listed.
+   */
+  includeIgnored: z.boolean().optional(),
 });
 const listEntrySchema = z.lazy(() =>
   z.strictObject({
@@ -369,6 +381,15 @@ export type ComputerFileWriteBytesInput = z.output<
   typeof writeBytesInputSchema
 >;
 
+/** Accepts a whole edited text file, within `maximumEditableTextBytes`. */
+const editableTextSchema = z.lazy(() =>
+  z
+    .string()
+    .refine(
+      (content) => utf8.encode(content).byteLength <= maximumEditableTextBytes,
+      "File exceeds the Computer edit bound",
+    ),
+);
 /**
  * A request to replace a file's contents only if they still equal what the
  * caller last saw, or, with `expectedContent` null, to create it only if it is
@@ -382,9 +403,9 @@ export const replaceInputSchema = z.strictObject({
    * does not exist. A mismatch, or a file that exists, raises
    * `ComputerFileConflict`.
    */
-  expectedContent: fileContentSchema.nullable(),
+  expectedContent: editableTextSchema.nullable(),
   /** The contents to store. */
-  content: fileContentSchema,
+  content: editableTextSchema,
 });
 /** The reply to a committed replacement. It has the shape of a write reply. */
 export const replaceOutputSchema = writeOutputSchema;

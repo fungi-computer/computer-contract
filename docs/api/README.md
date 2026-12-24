@@ -1241,6 +1241,18 @@ choose their own.
 
 ---
 
+### appComputerExecutionBudget
+
+```ts
+const appComputerExecutionBudget: ComputerExecutionBudget;
+```
+
+The budget for a command an App waits for. The App's whole call must answer
+before the proxy in front of the host gives up on a silent request after 125
+seconds, so longer work starts as a process instead.
+
+---
+
 ### computerValueSchema
 
 ```ts
@@ -1535,6 +1547,7 @@ const listInputSchema: ZodObject<
     path: ZodDefault<ZodString>;
     limit: ZodDefault<ZodNumber>;
     offset: ZodDefault<ZodNumber>;
+    includeIgnored: ZodOptional<ZodBoolean>;
   },
   $strict
 >;
@@ -2845,6 +2858,18 @@ const maximumListEntries: 256 = 256;
 ```
 
 Most entries one list, glob or grep reply returns in a single page.
+
+---
+
+### maximumEditableTextBytes
+
+```ts
+const maximumEditableTextBytes: number;
+```
+
+Most bytes of text one file may hold and still be saved by `replaceInputSchema`,
+counted as UTF-8. Two of them fit one Workers RPC message in any script. Agent
+reads and writes keep `maximumFileBytes`.
 
 ---
 
