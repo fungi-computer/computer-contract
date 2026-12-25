@@ -50,8 +50,10 @@ See [Core concepts](#core-concepts) and the API reference.
 The wire contract for one Fungi Computer: the Zod schemas and types for
 operation discovery, files, commands, processes and ports, shared by every host
 and client that talks to a Computer. It has no runtime of its own and does not
-depend on [`@fungi.computer/computer`](../computer/README.md), so an App or a
-client can decode Computer operations without pulling in the Computer host.
+depend on
+[`@fungi.computer/computer`](https://github.com/fungi-computer/computer), so an
+App or a client can decode Computer operations without pulling in the Computer
+host.
 
 ## Install or set up
 
@@ -92,5 +94,4 @@ performs no I/O.
 
 ## Contribute and license
 
-Changes land through the Botanical repository. MIT licensed; see
-[LICENSE](LICENSE).
+MIT licensed; see [LICENSE](LICENSE).

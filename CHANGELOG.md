@@ -1,5 +1,18 @@
 # @fungi.computer/computer-contract
 
+## 0.7.2
+
+### Patch Changes
+
+- Changes since 0.7.1:
+
+  - fix(computer-contract): fix README links and contribution text
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/cairn@0.1.3
+  - @fungi.computer/knapsack@0.6.9
+
 ## 0.7.1
 
 ### Patch Changes
