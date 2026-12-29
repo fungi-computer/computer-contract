@@ -2842,6 +2842,22 @@ const serviceRemoveOutputSchema: ZodObject<
   {
     name: ZodString;
     removed: ZodLiteral<true>;
+    notStopped: ZodOptional<
+      ZodObject<
+        {
+          reason: ZodEnum<{
+            unreachable: "unreachable";
+            refused: "refused";
+            missing: "missing";
+            timeout: "timeout";
+            stuck: "stuck";
+            other: "other";
+          }>;
+          ref: ZodOptional<ZodString>;
+        },
+        $strict
+      >
+    >;
   },
   $strict
 >;

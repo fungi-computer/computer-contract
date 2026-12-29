@@ -1528,12 +1528,39 @@ export const serviceListOutputSchema = z.strictObject({
   /** The declared services by name. */
   services: z.array(computerServiceViewSchema).max(maximumComputerServices),
 });
+const notStoppedReasons = {
+  /** The running Computer could not be reached. */
+  unreachable: "unreachable",
+  /** The service manager refused to stop it. */
+  refused: "refused",
+  /** The service manager could not find it. */
+  missing: "missing",
+  /** The service manager did not answer in time. */
+  timeout: "timeout",
+  /** It kept running after being killed. */
+  stuck: "stuck",
+  /** A fault of the host's own. */
+  other: "other",
+} as const;
 /** A declaration was removed. */
 export const serviceRemoveOutputSchema = z.strictObject({
   /** The service that was removed. */
   name: computerServiceNameSchema,
   /** Always true: a removal either happens or is refused. */
   removed: z.literal(true),
+  /**
+   * Present when the running Computer could not apply the removal. The service
+   * is off the list, but its running copy may keep running, or restart, until
+   * the Computer next restarts.
+   */
+  notStopped: z
+    .strictObject({
+      /** Why it could not be stopped; a closed set, never command output. */
+      reason: z.enum(notStoppedReasons),
+      /** The host's incident reference for its own log, when it keeps one. */
+      ref: z.string().min(1).max(128).optional(),
+    })
+    .optional(),
 });
 
 let serviceCapabilities:
@@ -1592,7 +1619,7 @@ export function computerServiceCapabilities(): z.output<
     capability(
       "remove_service",
       "runtime",
-      "Stop one declared service and forget it, releasing its port.",
+      "Stop one declared service and forget it, releasing its port. If the answer has notStopped, it could not be stopped: its running copy may keep running or restart until the Computer next restarts.",
       serviceNameInputSchema,
       serviceRemoveOutputSchema,
     ),
