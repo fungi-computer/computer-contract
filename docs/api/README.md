@@ -98,6 +98,51 @@ Error.constructor;
 
 ---
 
+### ComputerFileFreshnessError
+
+Uncertain absence, or a publication-only request that needs current files.
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new ComputerFileFreshnessError(reason, options?): ComputerFileFreshnessError;
+```
+
+###### Parameters
+
+| Parameter  | Type                           | Description                                                      |
+| ---------- | ------------------------------ | ---------------------------------------------------------------- |
+| `reason`   | `"pull_failed"` \| `"unsaved"` | Whether to retry the pull or repair the Computer's save warning. |
+| `options?` | `ErrorOptions` & `object`      | -                                                                |
+
+###### Returns
+
+[`ComputerFileFreshnessError`](#computerfilefreshnesserror)
+
+###### Overrides
+
+```ts
+Error.constructor;
+```
+
+#### Properties
+
+##### reason
+
+```ts
+readonly reason: "pull_failed" | "unsaved";
+```
+
+Whether to retry the pull or repair the Computer's save warning.
+
+---
+
 ### ComputerFileMoveError
 
 A move was refused and nothing changed.
@@ -655,6 +700,16 @@ A request to read one whole file as text.
 
 ---
 
+### ComputerFileFreshness
+
+```ts
+type ComputerFileFreshness = z.output<typeof computerFileFreshnessSchema>;
+```
+
+Freshness of one admitted read, not a whole-folder snapshot.
+
+---
+
 ### ComputerFileReadOutput
 
 ```ts
@@ -675,6 +730,18 @@ A request to read a window of bytes from one file.
 
 ---
 
+### ComputerPublicationByteReadInput
+
+```ts
+type ComputerPublicationByteReadInput = z.output<
+  typeof publicationReadBytesInputSchema
+>;
+```
+
+A byte read that publication may also use.
+
+---
+
 ### ComputerFileListInput
 
 ```ts
@@ -682,6 +749,16 @@ type ComputerFileListInput = z.output<typeof listInputSchema>;
 ```
 
 A request for one page of a directory's entries.
+
+---
+
+### ComputerPublicationListInput
+
+```ts
+type ComputerPublicationListInput = z.output<typeof publicationListInputSchema>;
+```
+
+A list that publication may also use.
 
 ---
 
@@ -1489,6 +1566,31 @@ Complete bounded UTF-8 text reads. Binary reads use the same path input.
 
 ---
 
+### computerFileFreshnessHeader
+
+```ts
+const computerFileFreshnessHeader: "X-Fungi-File-Freshness" =
+  "X-Fungi-File-Freshness";
+```
+
+Positive per-response proof from the scoped-pull owner; absence is no proof.
+
+---
+
+### computerFileFreshnessSchema
+
+```ts
+const computerFileFreshnessSchema: ZodEnum<{
+  current: "current";
+  pull_failed: "pull_failed";
+  unsaved: "unsaved";
+}>;
+```
+
+Current bytes, or why the saved copy may be older than the running Computer.
+
+---
+
 ### readOutputSchema
 
 ```ts
@@ -1521,6 +1623,24 @@ const readBytesInputSchema: ZodObject<
 ```
 
 Optional byte window; text reads remain complete and independently bounded.
+
+---
+
+### publicationReadBytesInputSchema
+
+```ts
+const publicationReadBytesInputSchema: ZodObject<
+  {
+    path: ZodString;
+    byteOffset: ZodOptional<ZodNumber>;
+    byteLength: ZodOptional<ZodNumber>;
+    requireCurrent: ZodOptional<ZodLiteral<true>>;
+  },
+  $strict
+>;
+```
+
+Publication only: require a successful scoped pull, never saved fallback.
 
 ---
 
@@ -1584,6 +1704,16 @@ Accepts how many entries a list skips. Zero when omitted.
 
 ---
 
+### listEntryNameSchema
+
+```ts
+const listEntryNameSchema: ZodString;
+```
+
+One literal immediate child, never a path or a parent traversal.
+
+---
+
 ### listInputSchema
 
 ```ts
@@ -1634,6 +1764,64 @@ const listOutputSchema: ZodLazy<
 ```
 
 One page of a directory's entries.
+
+---
+
+### publicationListOutputSchema
+
+```ts
+const publicationListOutputSchema: ZodLazy<
+  ZodObject<
+    {
+      path: ZodString;
+      entries: ZodArray<
+        ZodLazy<
+          ZodObject<
+            {
+              name: ZodString;
+              size: ZodNumber;
+              modifiedAt: ZodNumber;
+              type: ZodEnum<{
+                file: "file";
+                directory: "directory";
+                symlink: "symlink";
+              }>;
+            },
+            $strict
+          >
+        >
+      >;
+      nextOffset: ZodNullable<ZodNumber>;
+      current: ZodOptional<ZodLiteral<true>>;
+    },
+    $strict
+  >
+>;
+```
+
+A page as a Computer hands it to its own Files routes, which turn `current` into
+a header. No published reply carries the field.
+
+---
+
+### publicationListInputSchema
+
+```ts
+const publicationListInputSchema: ZodObject<
+  {
+    path: ZodDefault<ZodString>;
+    limit: ZodDefault<ZodNumber>;
+    offset: ZodDefault<ZodNumber>;
+    includeIgnored: ZodOptional<ZodBoolean>;
+    entry: ZodOptional<ZodString>;
+    requireCurrent: ZodOptional<ZodLiteral<true>>;
+  },
+  $strict
+>;
+```
+
+The list publication reads. Kept off `listInputSchema`, which is what Agents,
+Apps and MCP are offered.
 
 ---
 

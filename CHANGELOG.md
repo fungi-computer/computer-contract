@@ -1,5 +1,17 @@
 # @fungi.computer/computer-contract
 
+## 0.7.22
+
+### Patch Changes
+
+- Changes since 0.7.21:
+
+  - fix(sites): keep publication's proof out of the public Computer contract
+  - fix(sites): repair reviewed faults in current-file publication checks
+  - fix(sites): require current source files before publication
+
+- @fungi.computer/knapsack@0.6.29
+
 ## 0.7.21
 
 ### Patch Changes

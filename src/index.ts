@@ -229,6 +229,42 @@ export const readInputSchema = z.strictObject({
 });
 /** A request to read one whole file as text. */
 export type ComputerFileReadInput = z.output<typeof readInputSchema>;
+/** Positive per-response proof from the scoped-pull owner; absence is no proof. */
+export const computerFileFreshnessHeader = "X-Fungi-File-Freshness";
+/** Current bytes, or why the saved copy may be older than the running Computer. */
+export const computerFileFreshnessSchema = z.enum({
+  /** The scoped pull confirmed the bytes or directory entries as current. */
+  current: "current",
+  /** The runtime did not return a usable pull for this request. */
+  pull_failed: "pull_failed",
+  /** Reported unsaved changes may cover this request's path scope. */
+  unsaved: "unsaved",
+});
+/** Freshness of one admitted read, not a whole-folder snapshot. */
+export type ComputerFileFreshness = z.output<
+  typeof computerFileFreshnessSchema
+>;
+
+/** Uncertain absence, or a publication-only request that needs current files. */
+export class ComputerFileFreshnessError extends Error {
+  constructor(
+    /** Whether to retry the pull or repair the Computer's save warning. */
+    readonly reason: Exclude<ComputerFileFreshness, "current">,
+    options?: ErrorOptions & {
+      /** The same typed failure's decoded, people-facing wire reason. */
+      message?: string;
+    },
+  ) {
+    super(
+      options?.message ??
+        (reason === "pull_failed"
+          ? "The Computer could not check its newest files this time. Try again."
+          : "The Computer reports changes it could not save for this path. Open the Computer's unsaved-files warning and resolve the reported problem before using these files as current."),
+      options,
+    );
+    this.name = "ComputerFileFreshnessError";
+  }
+}
 /** The whole contents of one file, as text. */
 export const readOutputSchema = z.lazy(() =>
   z.strictObject({
@@ -254,6 +290,15 @@ export const readBytesInputSchema = z.strictObject({
 });
 /** A request to read a window of bytes from one file. */
 export type ComputerFileByteReadInput = z.output<typeof readBytesInputSchema>;
+/** Publication only: require a successful scoped pull, never saved fallback. */
+export const publicationReadBytesInputSchema = readBytesInputSchema.extend({
+  /** Refuse unless a scoped pull succeeds; never fall back to the saved file. */
+  requireCurrent: z.literal(true).optional(),
+});
+/** A byte read that publication may also use. */
+export type ComputerPublicationByteReadInput = z.output<
+  typeof publicationReadBytesInputSchema
+>;
 
 /** Finite byte-read reply used by admitted App frame bindings. */
 export const computerByteReadReplySchema = z.lazy(() =>
@@ -293,6 +338,11 @@ export const listLimitSchema = z
   .default(100);
 /** Accepts how many entries a list skips. Zero when omitted. */
 export const listOffsetSchema = z.number().int().nonnegative().default(0);
+/** One literal immediate child, never a path or a parent traversal. */
+export const listEntryNameSchema = z
+  .string()
+  .min(1)
+  .refine((name) => name !== "." && name !== ".." && !/[/\0]/u.test(name));
 /** A request for one page of a directory's entries. */
 export const listInputSchema = z.strictObject({
   /** The directory to list. The root when omitted. */
@@ -337,8 +387,35 @@ export const listOutputSchema = z.lazy(() =>
     nextOffset: z.number().int().nonnegative().nullable(),
   }),
 );
+/**
+ * A page as a Computer hands it to its own Files routes, which turn `current`
+ * into a header. No published reply carries the field.
+ */
+export const publicationListOutputSchema = z.lazy(() =>
+  listOutputSchema.unwrap().extend({
+    /** Only for `requireCurrent`: positive proof, never inferred from absence. */
+    current: z.literal(true).optional(),
+  }),
+);
 /** A request for one page of a directory's entries. */
 export type ComputerFileListInput = z.output<typeof listInputSchema>;
+/**
+ * The list publication reads. Kept off `listInputSchema`, which is what Agents,
+ * Apps and MCP are offered.
+ */
+export const publicationListInputSchema = listInputSchema.extend({
+  /** Find just this child, retaining ignore and symlink rules; offset must be zero. */
+  entry: listEntryNameSchema.optional(),
+  /**
+   * Refuse uncertainty and require `current: true` in the reply. Ordinary file
+   * windows keep their saved names and wire shape.
+   */
+  requireCurrent: z.literal(true).optional(),
+});
+/** A list that publication may also use. */
+export type ComputerPublicationListInput = z.output<
+  typeof publicationListInputSchema
+>;
 /** The reply to a directory listing. */
 export type ComputerFileListOutput = z.output<typeof listOutputSchema>;
 
