@@ -723,7 +723,7 @@ The reply to reading one whole file as text.
 ### ComputerFileByteReadInput
 
 ```ts
-type ComputerFileByteReadInput = z.output<typeof readBytesInputSchema>;
+type ComputerFileByteReadInput = z.output<typeof showingReadBytesInputSchema>;
 ```
 
 A request to read a window of bytes from one file.
@@ -1626,6 +1626,27 @@ Optional byte window; text reads remain complete and independently bounded.
 
 ---
 
+### showingReadBytesInputSchema
+
+```ts
+const showingReadBytesInputSchema: ZodObject<
+  {
+    path: ZodString;
+    byteOffset: ZodOptional<ZodNumber>;
+    byteLength: ZodOptional<ZodNumber>;
+    purpose: ZodOptional<ZodLiteral<"display">>;
+  },
+  $strict
+>;
+```
+
+The byte read of a host's own file route, whose reply marks a saved version.
+Nothing an Agent or an App backend calls may take `purpose`: their replies carry
+no mark, so saved bytes could be written back over newer ones. Display bytes are
+for showing only and are never written back, marked or not.
+
+---
+
 ### publicationReadBytesInputSchema
 
 ```ts
@@ -1634,6 +1655,7 @@ const publicationReadBytesInputSchema: ZodObject<
     path: ZodString;
     byteOffset: ZodOptional<ZodNumber>;
     byteLength: ZodOptional<ZodNumber>;
+    purpose: ZodOptional<ZodLiteral<"display">>;
     requireCurrent: ZodOptional<ZodLiteral<true>>;
   },
   $strict

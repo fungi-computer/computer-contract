@@ -288,13 +288,29 @@ export const readBytesInputSchema = z.strictObject({
    */
   byteLength: z.number().int().positive().max(maximumFileBytes).optional(),
 });
-/** A request to read a window of bytes from one file. */
-export type ComputerFileByteReadInput = z.output<typeof readBytesInputSchema>;
-/** Publication only: require a successful scoped pull, never saved fallback. */
-export const publicationReadBytesInputSchema = readBytesInputSchema.extend({
-  /** Refuse unless a scoped pull succeeds; never fall back to the saved file. */
-  requireCurrent: z.literal(true).optional(),
+/**
+ * The byte read of a host's own file route, whose reply marks a saved version.
+ * Nothing an Agent or an App backend calls may take `purpose`: their replies
+ * carry no mark, so saved bytes could be written back over newer ones. Display
+ * bytes are for showing only and are never written back, marked or not.
+ */
+export const showingReadBytesInputSchema = readBytesInputSchema.extend({
+  /**
+   * Only a showing read may stop waiting early and use a marked saved version.
+   * Omission waits for current bytes; edits, copies and downloads omit this.
+   */
+  purpose: z.literal("display").optional(),
 });
+/** A request to read a window of bytes from one file. */
+export type ComputerFileByteReadInput = z.output<
+  typeof showingReadBytesInputSchema
+>;
+/** Publication only: require a successful scoped pull, never saved fallback. */
+export const publicationReadBytesInputSchema =
+  showingReadBytesInputSchema.extend({
+    /** Refuse unless a scoped pull succeeds; never fall back to the saved file. */
+    requireCurrent: z.literal(true).optional(),
+  });
 /** A byte read that publication may also use. */
 export type ComputerPublicationByteReadInput = z.output<
   typeof publicationReadBytesInputSchema

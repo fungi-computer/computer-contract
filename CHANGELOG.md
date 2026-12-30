@@ -1,5 +1,19 @@
 # @fungi.computer/computer-contract
 
+## 0.7.23
+
+### Patch Changes
+
+- Changes since 0.7.22:
+
+  - fix(prints): close refused reads, never reuse an ended pull, and offer Retry
+    on a saved picture
+  - fix(prints): keep saved copies out of saveable reads and limit only the
+    Computer's answer
+  - fix(prints): let only showing reads take an early saved copy
+
+- @fungi.computer/knapsack@0.6.30
+
 ## 0.7.22
 
 ### Patch Changes
