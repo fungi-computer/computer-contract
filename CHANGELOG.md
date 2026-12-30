@@ -1,5 +1,16 @@
 # @fungi.computer/computer-contract
 
+## 0.7.20
+
+### Patch Changes
+
+- Changes since 0.7.19:
+
+  - fix(chat): hide only file lines that name a real Computer
+  - fix(computer): receive a sent file before taking the file lane
+
+- @fungi.computer/knapsack@0.6.27
+
 ## 0.7.19
 
 ### Patch Changes

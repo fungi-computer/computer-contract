@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/computer-contract",
-  "version": "0.7.19",
+  "version": "0.7.20",
   "author": "Levi <levi@technomancy.dev>",
   "description": "Wire contract for one Fungi Computer's operations: discovery, files, commands, processes and ports",
   "type": "module",
@@ -11,6 +11,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./computer-id": {
+      "types": "./dist/computer-id.d.ts",
+      "import": "./dist/computer-id.js"
     },
     "./limits": {
       "types": "./dist/limits.d.ts",
@@ -31,7 +35,7 @@
   },
   "dependencies": {
     "@fungi.computer/cairn": "0.1.3",
-    "@fungi.computer/knapsack": "0.6.26",
+    "@fungi.computer/knapsack": "0.6.27",
     "zod": "4.4.3"
   },
   "devDependencies": {

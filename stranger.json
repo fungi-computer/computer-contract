@@ -2,6 +2,8 @@
   "expectedTarballFiles": [
     "package/LICENSE",
     "package/README.md",
+    "package/dist/computer-id.d.ts",
+    "package/dist/computer-id.js",
     "package/dist/git-changes.d.ts",
     "package/dist/git-changes.js",
     "package/dist/index.d.ts",

@@ -462,6 +462,51 @@ The file's current size in bytes.
 
 ---
 
+### ComputerFileUploadError
+
+A file that did not fully arrive, so nothing was written.
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+```ts
+new ComputerFileUploadError(reason): ComputerFileUploadError;
+```
+
+###### Parameters
+
+| Parameter | Type                    | Description                                                                                                               |
+| --------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `reason`  | `"stalled"` \| `"busy"` | `stalled`: the sender went quiet or took too long. `busy`: the Computer already holds as much arriving content as it can. |
+
+###### Returns
+
+[`ComputerFileUploadError`](#computerfileuploaderror)
+
+###### Overrides
+
+```ts
+Error.constructor;
+```
+
+#### Properties
+
+##### reason
+
+```ts
+readonly reason: "stalled" | "busy";
+```
+
+`stalled`: the sender went quiet or took too long. `busy`: the Computer already
+holds as much arriving content as it can.
+
+---
+
 ### ComputerFileTooLargeError
 
 The requested file bytes exceed the admitted read bound.

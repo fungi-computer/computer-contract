@@ -1289,6 +1289,24 @@ export class ComputerFileRangeError extends Error {
   }
 }
 
+/** A file that did not fully arrive, so nothing was written. */
+export class ComputerFileUploadError extends Error {
+  constructor(
+    /**
+     * `stalled`: the sender went quiet or took too long. `busy`: the
+     * Computer already holds as much arriving content as it can.
+     */
+    readonly reason: "stalled" | "busy",
+  ) {
+    super(
+      reason === "stalled"
+        ? "The upload stopped arriving. Send the file again."
+        : "The Computer is taking other uploads. Try again in a moment.",
+    );
+    this.name = "ComputerFileUploadError";
+  }
+}
+
 /** The requested file bytes exceed the admitted read bound. */
 export class ComputerFileTooLargeError extends Error {
   constructor(message = "File exceeds the Computer read bound") {
