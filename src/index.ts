@@ -4,6 +4,7 @@ import * as z from "zod";
 import { maximumEditableTextBytes, maximumListEntries } from "./limits.js";
 export {
   conversationUserCapability,
+  conversationPreparationDeadlineHeader,
   conversationUserUnsupportedMessage,
   conversationUserLimits,
   boundConversationOutput,

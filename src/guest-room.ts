@@ -3,6 +3,9 @@ import { z } from "zod";
 /** Announced by the running guest only after the conversation door is ready. */
 export const conversationUserCapability = "conversation-user-v1";
 
+/** Optional host deadline that may shorten, never extend, pre-dispatch preparation. */
+export const conversationPreparationDeadlineHeader = "x-fungi-guest-prepare-by";
+
 /** The owner-facing refusal; never fall back to ordinary exec or Files. */
 export const conversationUserUnsupportedMessage =
   "This Computer needs an update before outsiders can use tools.";
@@ -112,6 +115,8 @@ export const conversationRunRefusalSchema = z.strictObject({
     conflict: "conflict",
     /** Bounded room admission or resources are exhausted. */
     limit: "limit",
+    /** Preparation expired before the host dispatched any guest command. */
+    preparing: "preparing",
     /** The supervisor or requested room cannot safely answer. */
     unavailable: "unavailable",
   }),

@@ -1308,6 +1308,17 @@ Announced by the running guest only after the conversation door is ready.
 
 ---
 
+### conversationPreparationDeadlineHeader
+
+```ts
+const conversationPreparationDeadlineHeader: "x-fungi-guest-prepare-by" =
+  "x-fungi-guest-prepare-by";
+```
+
+Optional host deadline that may shorten, never extend, pre-dispatch preparation.
+
+---
+
 ### conversationUserUnsupportedMessage
 
 ```ts
@@ -1402,6 +1413,7 @@ const conversationRunRefusalSchema: ZodObject<
       closed: "closed";
       conflict: "conflict";
       limit: "limit";
+      preparing: "preparing";
       unavailable: "unavailable";
     }>;
   },
@@ -1445,6 +1457,7 @@ const conversationRunResultSchema: ZodDiscriminatedUnion<
           closed: "closed";
           conflict: "conflict";
           limit: "limit";
+          preparing: "preparing";
           unavailable: "unavailable";
         }>;
       },

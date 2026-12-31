@@ -1,5 +1,15 @@
 # @fungi.computer/computer-contract
 
+## 0.8.4
+
+### Patch Changes
+
+- Changes since 0.8.3:
+
+  - fix(hub): wait safely for the first guest Computer command
+
+- @fungi.computer/knapsack@0.7.5
+
 ## 0.8.3
 
 ### Patch Changes
