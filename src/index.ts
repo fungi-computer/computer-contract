@@ -2,6 +2,18 @@ import { decodeGitChanges, type GitChangesOutput } from "./git-changes.js";
 import { replayKey, defineIdFamily } from "@fungi.computer/cairn";
 import * as z from "zod";
 import { maximumEditableTextBytes, maximumListEntries } from "./limits.js";
+export {
+  conversationUserCapability,
+  conversationUserUnsupportedMessage,
+  conversationUserLimits,
+  boundConversationOutput,
+  conversationRunInputSchema,
+  conversationRunResultSchema,
+  conversationRunRefusalSchema,
+  type ConversationRunInput,
+  type ConversationRunResult,
+  type ConversationDoor,
+} from "./guest-room.js";
 
 /**
  * The stable Workspace id of one attached execution backend: `container`,

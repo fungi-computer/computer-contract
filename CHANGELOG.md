@@ -1,5 +1,23 @@
 # @fungi.computer/computer-contract
 
+## 0.8.0
+
+### Minor Changes
+
+- Changes since 0.7.26:
+
+  - fix(repository): align guest-room gate declarations and fixtures
+  - fix(computer): keep guest rooms in memory and isolate failures
+  - fix(computer): contain denied and failed command starts
+  - fix(guest-room): preserve existing outside access choices
+  - fix(guest-room): close App policy writes and finalize the door contract
+  - feat(computer-contract): define the versioned conversation user door
+  - feat(computer-contract): define the versioned conversation user door
+
+### Patch Changes
+
+- @fungi.computer/knapsack@0.7.1
+
 ## 0.7.26
 
 ### Patch Changes

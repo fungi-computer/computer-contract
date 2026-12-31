@@ -6,6 +6,8 @@
     "package/dist/computer-id.js",
     "package/dist/git-changes.d.ts",
     "package/dist/git-changes.js",
+    "package/dist/guest-room.d.ts",
+    "package/dist/guest-room.js",
     "package/dist/index.d.ts",
     "package/dist/index.js",
     "package/dist/limits.d.ts",

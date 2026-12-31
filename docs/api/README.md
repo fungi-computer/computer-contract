@@ -668,6 +668,39 @@ One changed file, named from the repository root.
 
 ---
 
+### ConversationRunInput
+
+```ts
+type ConversationRunInput = z.infer<typeof conversationRunInputSchema>;
+```
+
+A request to the authenticated Computer.conversationRun / POST /guest-room.
+
+---
+
+### ConversationRunResult
+
+```ts
+type ConversationRunResult = z.infer<typeof conversationRunResultSchema>;
+```
+
+The result of one command or idempotent finish/close operation.
+
+---
+
+### ConversationDoor
+
+```ts
+type ConversationDoor = Readonly<{
+  conversationRun: (input) => Promise<ConversationRunResult>;
+}>;
+```
+
+The one runtime client method; owners' existing file/command methods stay
+unchanged.
+
+---
+
 ### ComputerExecutionBudget
 
 ```ts
@@ -1261,6 +1294,168 @@ read, since Git would run inside each with that submodule's own config.
 Git looks for the repository no higher than the shared folder (`MOUNT_POINT`,
 `/workspace` when unset): an attached machine's folder can sit inside its
 owner's own repository, which is not this Computer's.
+
+---
+
+### conversationUserCapability
+
+```ts
+const conversationUserCapability: "conversation-user-v1" =
+  "conversation-user-v1";
+```
+
+Announced by the running guest only after the conversation door is ready.
+
+---
+
+### conversationUserUnsupportedMessage
+
+```ts
+const conversationUserUnsupportedMessage: "This Computer needs an update before outsiders can use tools." =
+  "This Computer needs an update before outsiders can use tools.";
+```
+
+The owner-facing refusal; never fall back to ordinary exec or Files.
+
+---
+
+### conversationUserLimits
+
+```ts
+const conversationUserLimits: Readonly<{
+  processes: 32;
+  memoryBytes: number;
+  writableBytes: number;
+  runTimeMs: 60000;
+  outputBytes: number;
+  stdinBytes: number;
+  commandBytes: number;
+  imageBytes: number;
+  rooms: 8;
+  idleMs: number;
+  network: "none";
+}>;
+```
+
+Fixed runtime ceilings, enforced outside the unprivileged user process.
+
+---
+
+### conversationRunInputSchema
+
+```ts
+const conversationRunInputSchema: ZodDiscriminatedUnion<
+  [
+    ZodObject<
+      {
+        version: ZodLiteral<1>;
+        requestId: ZodString;
+        sessionId: ZodString;
+        generation: ZodNumber;
+        turn: ZodNumber;
+        action: ZodLiteral<"run">;
+        command: ZodString;
+        stdin: ZodOptional<ZodPipe<ZodBase64, ZodString>>;
+      },
+      $strict
+    >,
+    ZodObject<
+      {
+        version: ZodLiteral<1>;
+        requestId: ZodString;
+        sessionId: ZodString;
+        generation: ZodNumber;
+        turn: ZodNumber;
+        action: ZodLiteral<"finish">;
+      },
+      $strict
+    >,
+    ZodObject<
+      {
+        version: ZodLiteral<1>;
+        requestId: ZodString;
+        sessionId: ZodString;
+        generation: ZodNumber;
+        turn: ZodNumber;
+        action: ZodLiteral<"close">;
+      },
+      $strict
+    >,
+  ],
+  "action"
+>;
+```
+
+Host-attested work identity; neither UID nor Computer selection is input.
+
+---
+
+### conversationRunRefusalSchema
+
+```ts
+const conversationRunRefusalSchema: ZodObject<
+  {
+    kind: ZodLiteral<"refused">;
+    code: ZodEnum<{
+      unsupported: "unsupported";
+      denied: "denied";
+      closed: "closed";
+      conflict: "conflict";
+      limit: "limit";
+      unavailable: "unavailable";
+    }>;
+  },
+  $strict
+>;
+```
+
+Closed failures of the versioned door; notes are not in the first version.
+
+---
+
+### conversationRunResultSchema
+
+```ts
+const conversationRunResultSchema: ZodDiscriminatedUnion<
+  [
+    ZodObject<
+      {
+        kind: ZodLiteral<"result">;
+        exitCode: ZodNumber;
+        stdout: ZodString;
+        stderr: ZodString;
+        truncated: ZodBoolean;
+        timedOut: ZodBoolean;
+        freshRoom: ZodBoolean;
+      },
+      $strict
+    >,
+    ZodObject<
+      {
+        kind: ZodLiteral<"ok">;
+      },
+      $strict
+    >,
+    ZodObject<
+      {
+        kind: ZodLiteral<"refused">;
+        code: ZodEnum<{
+          unsupported: "unsupported";
+          denied: "denied";
+          closed: "closed";
+          conflict: "conflict";
+          limit: "limit";
+          unavailable: "unavailable";
+        }>;
+      },
+      $strict
+    >,
+  ],
+  "kind"
+>;
+```
+
+A bounded command result, lifecycle acknowledgement, or explicit refusal.
 
 ---
 
@@ -3284,6 +3479,31 @@ the record after it.
 | `files`     | `object`[]         | Changed files, at most `maximumGitChangeFiles`.                                |
 | `patch`     | `string`           | One unified diff against the last commit; untracked files appear as additions. |
 | `truncated` | `boolean`          | True when the file list or patch was cut to its bound.                         |
+
+---
+
+### boundConversationOutput()
+
+```ts
+function boundConversationOutput(stdout, stderr): object;
+```
+
+Output is bounded after UTF-8 conversion, including replacement characters.
+
+#### Parameters
+
+| Parameter | Type     |
+| --------- | -------- |
+| `stdout`  | `string` |
+| `stderr`  | `string` |
+
+#### Returns
+
+| Name        | Type      | Default value | Description                                                          |
+| ----------- | --------- | ------------- | -------------------------------------------------------------------- |
+| `stdout`    | `string`  | `shownOut`    | Decoded standard output within the combined byte ceiling.            |
+| `stderr`    | `string`  | -             | Decoded standard error within the byte budget left by stdout.        |
+| `truncated` | `boolean` | -             | Whether the combined original output exceeded the text byte ceiling. |
 
 ---
 
