@@ -1,5 +1,14 @@
 # @fungi.computer/computer-contract
 
+## 0.9.0
+
+### Minor Changes
+
+- Changes since 0.8.8:
+
+  - fix(memory): refuse multiply linked shared-note files
+  - feat(discord): share owner-authorized notes across channels
+
 ## 0.8.8
 
 ### Patch Changes

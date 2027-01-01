@@ -1864,6 +1864,7 @@ const publicationReadBytesInputSchema: ZodObject<
     byteOffset: ZodOptional<ZodNumber>;
     byteLength: ZodOptional<ZodNumber>;
     purpose: ZodOptional<ZodLiteral<"display">>;
+    unlinked: ZodOptional<ZodLiteral<true>>;
     requireCurrent: ZodOptional<ZodLiteral<true>>;
   },
   $strict
@@ -2120,6 +2121,7 @@ Names the file for a binary write. The bytes travel as the request body.
 ```ts
 const replaceInputSchema: ZodObject<
   {
+    unlinked: ZodOptional<ZodLiteral<true>>;
     path: ZodString;
     expectedContent: ZodNullable<ZodLazy<ZodString>>;
     content: ZodLazy<ZodString>;

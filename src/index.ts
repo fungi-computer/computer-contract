@@ -321,6 +321,8 @@ export type ComputerFileByteReadInput = z.output<
 /** Publication only: require a successful scoped pull, never saved fallback. */
 export const publicationReadBytesInputSchema =
   showingReadBytesInputSchema.extend({
+    /** Refuse symbolic components and multiply-linked files before reading data. */
+    unlinked: z.literal(true).optional(),
     /** Refuse unless a scoped pull succeeds; never fall back to the saved file. */
     requireCurrent: z.literal(true).optional(),
   });
@@ -502,6 +504,8 @@ const editableTextSchema = z.lazy(() =>
  * still absent.
  */
 export const replaceInputSchema = z.strictObject({
+  /** Refuse symbolic components and multiply-linked files at the atomic write boundary. */
+  unlinked: z.literal(true).optional(),
   /** The file to replace. */
   path: pathSchema,
   /**
