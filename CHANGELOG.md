@@ -1,5 +1,11 @@
 # @fungi.computer/computer-contract
 
+## 0.8.5
+
+### Patch Changes
+
+- @fungi.computer/knapsack@0.7.6
+
 ## 0.8.4
 
 ### Patch Changes
