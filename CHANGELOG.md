@@ -1,5 +1,13 @@
 # @fungi.computer/computer-contract
 
+## 0.9.5
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/cairn@0.1.4
+  - @fungi.computer/knapsack@0.7.14
+
 ## 0.9.4
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/computer-contract",
-  "version": "0.9.4",
+  "version": "0.9.5",
   "author": "Levi <levi@technomancy.dev>",
   "description": "Wire contract for one Fungi Computer's operations: discovery, files, commands, processes and ports",
   "type": "module",
@@ -34,8 +34,8 @@
     "smoke": "node test/stranger/runtime.mjs"
   },
   "dependencies": {
-    "@fungi.computer/cairn": "0.1.3",
-    "@fungi.computer/knapsack": "0.7.13",
+    "@fungi.computer/cairn": "0.1.4",
+    "@fungi.computer/knapsack": "0.7.14",
     "zod": "4.4.3"
   },
   "devDependencies": {
